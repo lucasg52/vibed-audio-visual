@@ -6,7 +6,10 @@ const startInput = document.getElementById('startSample');
 const endInput = document.getElementById('endSample');
 const numBinsInput = document.getElementById('numBins');
 
-// Handle incoming messages from the Worker
+// The high-performance rendering context
+const canvas = document.getElementById('waveformCanvas');
+const ctx = canvas.getContext('bitmaprenderer');
+
 worker.onmessage = (e) => {
     const { command, payload } = e.data;
 
@@ -15,39 +18,36 @@ worker.onmessage = (e) => {
         queryBtn.disabled = false;
     }
 
-    if (command === 'WAVEFORM_BINS_RESULT') {
-        // payload.bins is a Float32Array. We now own this memory with zero-copy overhead.
-        console.log(`Main Thread: Received ${payload.bins.length} bins!`, payload.bins);
+    if (command === 'WAVEFORM_RENDERED') {
+        // Update the canvas DOM element's width to match the newly rendered bitmap
+        canvas.width = payload.imageBitmap.width;
+        
+        // Zero-copy transfer of the image to the screen
+        ctx.transferFromImageBitmap(payload.imageBitmap);
+        console.log('Main Thread: Waveform painted to screen!');
     }
 };
 
-// 1. Send the file to the worker
 uploadInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    console.log('Main Thread: Reading file into ArrayBuffer...');
     const arrayBuffer = await file.arrayBuffer();
-
-    console.log('Main Thread: Sending ArrayBuffer to worker via Transferable...');
     
-    // TRANSFERABLE MAGIC: We pass the arrayBuffer in the payload, 
-    // AND in the second argument array. The Main Thread instantly loses access to it.
     worker.postMessage({
         command: 'LOAD_FILE',
         payload: { buffer: arrayBuffer }
     }, [arrayBuffer]); 
 });
 
-// 2. Query the worker for data
 queryBtn.addEventListener('click', () => {
     const start = parseInt(startInput.value, 10);
     const end = parseInt(endInput.value, 10);
     const bins = parseInt(numBinsInput.value, 10);
 
-    console.log(`Main Thread: Requesting bins (${start} to ${end})...`);
+    // We pass the canvas height so the worker knows how to scale the drawing
     worker.postMessage({
-        command: 'GET_WAVEFORM_BINS',
-        payload: { start, end, bins }
+        command: 'RENDER_WAVEFORM',
+        payload: { start, end, bins, height: 400 }
     });
 });
