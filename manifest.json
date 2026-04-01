@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Audio Worker MWE",
+  "version": "1.0",
+  "description": "Minimal working example of Web Workers and Transferables.",
+  "action": {
+    "default_title": "Open Audio App",
+    "default_popup": "index.html"
+  }
+}
