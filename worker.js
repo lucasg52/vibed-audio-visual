@@ -12,7 +12,7 @@ self.onmessage = (e) => {
         if (!audioData) return;
 
         const { start, end, bins, height } = payload;
-        const audioSamples = new Float32Array(audioData); 
+        const audioSamples = new Int16Array(audioData); 
         const samplesPerBin = Math.floor((end - start) / bins);
 
         // 1. Create the off-screen drawing surface
@@ -23,9 +23,10 @@ self.onmessage = (e) => {
         const centerY = height / 2;
 
         // 2. Calculate min/max and draw simultaneously
+        const large = 1<<15 -1;
         for (let i = 0; i < bins; i++) {
-            let min = 1.0;
-            let max = -1.0;
+            let min = large;
+            let max = -large;
             
             const binStart = start + (i * samplesPerBin);
             const binEnd = Math.min(binStart + samplesPerBin, end);
@@ -38,8 +39,8 @@ self.onmessage = (e) => {
 
             // 3. Scale audio (-1.0 to 1.0) to canvas coordinates.
             // In canvas, Y=0 is the top, so positive audio peaks go UP (towards 0).
-            const yTop = centerY - (max * centerY); 
-            const yBottom = centerY - (min * centerY); 
+            const yTop = centerY - (max * centerY/large);
+            const yBottom = centerY - (min * centerY/large);
 
             // 4. Draw a 1-pixel wide rectangle for this bin
             // fillRect(x, y, width, height)
